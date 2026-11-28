@@ -86,6 +86,21 @@ def test_report_export_rejects_symlinked_destination_ancestor(tmp_path):
     assert not (real / "report.json").exists()
 
 
+def test_report_export_rejects_symlinked_destination_file(tmp_path):
+    real = tmp_path / "real-report.json"
+    real.write_text("keep original", encoding="utf-8")
+    alias = tmp_path / "report.json"
+    try:
+        alias.symlink_to(real)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are unavailable on this platform")
+
+    with pytest.raises(DiagnosticReportError, match="symbolic link"):
+        write_diagnostic_report(alias, snapshot(), overwrite=True)
+
+    assert real.read_text(encoding="utf-8") == "keep original"
+
+
 def test_report_rejects_non_finite_numbers():
     invalid = snapshot()
     invalid["probe_metrics"] = {"temperature": float("nan"), "voltage": float("inf")}
