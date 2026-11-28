@@ -43,3 +43,7 @@ A feature is not complete because its screen exists. It is complete when the und
 - Verified [workflow run #46165285877](https://github.com/SilverCrow2323/comet-desk/actions/runs/46165285877) on commit `d10f5a3`.
 - Passed: Python source/package tooling validation, Lua 5.1 parsing and installable RG35XX H `.muxapp` artifact build.
 - Not covered: booting the package on an RG35XX H, Debian guest/session startup, controller interaction, APT operations or Uplink networking. Keep those as explicit device/guest release gates.
+
+## Evening hardening — 2026-11-28
+
+The diagnostic export suite now verifies that even an explicit overwrite cannot follow a symlinked destination file. The report writer must reject the link and preserve the original target bytes. RG35XX H boot, Debian guest, controller and network integration remain physical/guest release gates.
