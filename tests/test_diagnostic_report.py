@@ -1,4 +1,5 @@
 from pathlib import Path
+import math
 
 import pytest
 
@@ -74,9 +75,36 @@ def test_report_export_rejects_symlinked_destination_ancestor(tmp_path):
     real = tmp_path / "real"
     real.mkdir()
     alias = tmp_path / "alias"
-    alias.symlink_to(real, target_is_directory=True)
+    try:
+        alias.symlink_to(real, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are unavailable on this platform")
 
     with pytest.raises(DiagnosticReportError, match="symbolic link"):
         write_diagnostic_report(alias / "report.json", snapshot())
 
     assert not (real / "report.json").exists()
+
+
+def test_report_rejects_non_finite_numbers():
+    invalid = snapshot()
+    invalid["probe_metrics"] = {"temperature": float("nan"), "voltage": float("inf")}
+    with pytest.raises(DiagnosticReportError, match="finite"):
+        build_diagnostic_report(invalid)
+
+
+def test_report_bounds_strings_and_nested_collections():
+    invalid = snapshot()
+    invalid["note"] = "x" * 2048
+    invalid["items"] = list(range(140))
+    report = build_diagnostic_report(invalid)
+    assert report["snapshot"]["note"].endswith("[TRUNCATED]")
+    assert report["snapshot"]["items"][-1] == "[TRUNCATED]"
+    assert len(report["snapshot"]["items"]) == 129
+
+
+def test_report_rejects_non_string_object_keys():
+    invalid = snapshot()
+    invalid["bad"] = {1: "not a JSON object key"}
+    with pytest.raises(DiagnosticReportError, match="keys must be strings"):
+        build_diagnostic_report(invalid)
