@@ -98,6 +98,7 @@ def validate_archive(
                 return ["archive exceeds the configured entry-count limit"]
             top = set()
             seen = set()
+            seen_exact = set()
             expanded_total = 0
             for item in infos:
                 name = item.filename
@@ -109,6 +110,7 @@ def validate_archive(
                 if folded in seen:
                     errors.append(f"duplicate or case-colliding archive entry: {name}")
                 seen.add(folded)
+                seen_exact.add(member.as_posix())
                 if item.file_size < 0 or item.compress_size < 0:
                     errors.append(f"invalid archive entry size: {name}")
                     continue
@@ -130,11 +132,11 @@ def validate_archive(
             if top != {"CometDesk"}:
                 errors.append("archive must contain exactly one CometDesk/ root")
             for required in REQUIRED:
-                if "CometDesk/" + required not in seen:
+                if "CometDesk/" + required not in seen_exact:
                     errors.append(f"required file missing: {required}")
             for required in RUNTIME_FILES:
                 name = "CometDesk/" + required
-                if name not in seen:
+                if name not in seen_exact:
                     errors.append(f"runtime file missing: {required}")
                     continue
                 # Only the ELF identification/header is needed here. Avoid
