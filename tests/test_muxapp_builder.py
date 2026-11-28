@@ -23,7 +23,7 @@ def _elf():
 
 
 def _valid_entries():
-    entries = {
+    return {
         "CometDesk/mux_launch.sh": b"#!/bin/sh\n",
         "CometDesk/love/main.lua": b"function love.draw() end\n",
         "CometDesk/love/conf.lua": b"function love.conf(t) end\n",
@@ -32,7 +32,6 @@ def _valid_entries():
         "CometDesk/lib/liblove-11.5.so": _elf(),
         "CometDesk/lib/libluajit-5.1.so.2": _elf(),
     }
-    return entries
 
 
 def test_accepts_complete_muxapp(tmp_path):
@@ -61,3 +60,43 @@ def test_rejects_non_executable_launcher(tmp_path):
     path = tmp_path / "not-executable.muxapp"
     _archive(path, _valid_entries())
     assert any("not executable" in error for error in validate_archive(path))
+
+
+def test_rejects_casefolded_duplicate_paths(tmp_path):
+    path = tmp_path / "duplicate.muxapp"
+    entries = _valid_entries()
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, payload in entries.items():
+            info = zipfile.ZipInfo(name)
+            info.external_attr = (stat.S_IFREG | (0o755 if name.endswith("mux_launch.sh") else 0o644)) << 16
+            archive.writestr(info, payload)
+        info = zipfile.ZipInfo("CometDesk/LOVE/main.lua")
+        info.external_attr = (stat.S_IFREG | 0o644) << 16
+        archive.writestr(info, b"duplicate")
+    assert any("duplicate or case-colliding" in error for error in validate_archive(path))
+
+
+def test_rejects_expanded_size_budget_before_runtime_read(tmp_path):
+    path = tmp_path / "expanded.muxapp"
+    _archive(path, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
+    assert any(
+        "expanded-size limit" in error
+        for error in validate_archive(path, max_expanded_bytes=32)
+    )
+
+
+def test_rejects_member_size_budget(tmp_path):
+    path = tmp_path / "member-size.muxapp"
+    _archive(path, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
+    assert any(
+        "member exceeds" in error
+        for error in validate_archive(path, max_member_bytes=8)
+    )
+
+
+def test_rejects_entry_count_budget(tmp_path):
+    path = tmp_path / "member-count.muxapp"
+    _archive(path, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
+    assert validate_archive(path, max_members=1) == [
+        "archive exceeds the configured entry-count limit"
+    ]
