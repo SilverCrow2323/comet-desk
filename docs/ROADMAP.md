@@ -46,4 +46,5 @@ A feature is not complete because its screen exists. It is complete when the und
 
 ## Evening hardening — 2026-11-28
 
-The diagnostic export suite now verifies that even an explicit overwrite cannot follow a symlinked destination file. The report writer must reject the link and preserve the original target bytes. RG35XX H boot, Debian guest, controller and network integration remain physical/guest release gates.
+- The diagnostic export suite rejects a symlinked destination file even when overwrite is requested. Python, Lua and `.muxapp` jobs all passed. RG35XX H boot, Debian guest/session, controller and Uplink behavior remain unverified on hardware.
+- Workflow evidence: [#46181655174](https://github.com/SilverCrow2323/comet-desk/actions/runs/46181655174).
