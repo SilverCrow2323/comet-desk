@@ -19,6 +19,8 @@ jobs:
           luac5.1 -p love/main.lua
           luac5.1 -p love/conf.lua
           luac5.1 -p love/device_probe.lua
+          luac5.1 -p love/desktop_setup.lua
+          lua5.1 tests/test_desktop_setup.lua
           sh -n mux_launch.sh
 
   python:
