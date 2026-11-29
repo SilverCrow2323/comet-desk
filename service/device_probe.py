@@ -78,12 +78,19 @@ def _filesystem_stats(mount_point: str) -> dict[str, int] | None:
     try:
         st = os.statvfs(mount_point)
         block = st.f_frsize or st.f_bsize
-        total = st.f_blocks * block
-        free = st.f_bfree * block
-        available = st.f_bavail * block
+        blocks = st.f_blocks
+        free_blocks = st.f_bfree
+        available_blocks = st.f_bavail
+        if block <= 0 or min(blocks, free_blocks, available_blocks) < 0:
+            return None
+        if free_blocks > blocks or available_blocks > free_blocks:
+            return None
+        total = blocks * block
+        free = free_blocks * block
+        available = available_blocks * block
         return {
             "total_bytes": total,
-            "used_bytes": max(0, total - free),
+            "used_bytes": total - free,
             "available_bytes": available,
         }
     except OSError:
