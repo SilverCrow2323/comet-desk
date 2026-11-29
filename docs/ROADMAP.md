@@ -12,6 +12,7 @@
 - [x] Detect architecture, model hints, firmware metadata and TF1/TF2 mount candidates.
 - [x] Show unknown values honestly; refine confidence scoring after physical-device evidence.
 - [x] Read TF1/TF2 total and available space with read-only statvfs when supported.
+- [x] Reject invalid statvfs block sizes and impossible free/available block counters; retain the documented `f_bsize` fallback when `f_frsize` is zero.
 - [x] Report filesystem read-only state when available.
 - [ ] Add a diagnostics report export.
 
