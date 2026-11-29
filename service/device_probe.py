@@ -47,6 +47,17 @@ def parse_meminfo() -> dict[str, int | None]:
     return {"total_bytes": total}
 
 
+def _unescape_mount_field(value: str) -> str:
+    """Decode Linux /proc/mounts octal bytes using the filesystem codec."""
+    raw = os.fsencode(value)
+
+    def decode(match: re.Match[bytes]) -> bytes:
+        codepoint = int(match.group(1), 8)
+        return bytes((codepoint,)) if codepoint <= 0xFF else match.group(0)
+
+    return os.fsdecode(re.sub(rb"\\([0-7]{3})", decode, raw))
+
+
 def _mounts() -> list[dict[str, str]]:
     result = []
     raw = read_text("/proc/mounts") or ""
@@ -54,15 +65,9 @@ def _mounts() -> list[dict[str, str]]:
         fields = line.split()
         if len(fields) < 4:
             continue
-        # proc mount fields escape spaces as octal sequences.
-        unescape = lambda s: re.sub(
-            r"\\([0-7]{3})",
-            lambda m: chr(int(m.group(1), 8)),
-            s,
-        )
         result.append({
-            "source": unescape(fields[0]),
-            "mount_point": unescape(fields[1]),
+            "source": _unescape_mount_field(fields[0]),
+            "mount_point": _unescape_mount_field(fields[1]),
             "filesystem": fields[2],
             "options": fields[3],
         })
@@ -73,12 +78,19 @@ def _filesystem_stats(mount_point: str) -> dict[str, int] | None:
     try:
         st = os.statvfs(mount_point)
         block = st.f_frsize or st.f_bsize
-        total = st.f_blocks * block
-        free = st.f_bfree * block
-        available = st.f_bavail * block
+        blocks = st.f_blocks
+        free_blocks = st.f_bfree
+        available_blocks = st.f_bavail
+        if block <= 0 or min(blocks, free_blocks, available_blocks) < 0:
+            return None
+        if free_blocks > blocks or available_blocks > free_blocks:
+            return None
+        total = blocks * block
+        free = free_blocks * block
+        available = available_blocks * block
         return {
             "total_bytes": total,
-            "used_bytes": max(0, total - free),
+            "used_bytes": total - free,
             "available_bytes": available,
         }
     except OSError:
@@ -115,6 +127,7 @@ def storage_inventory() -> list[dict[str, Any]]:
         if not stats:
             continue
         source = mount["source"]
+        block_capacity = _block_size_bytes(source)
         found.append({
             "slot_hint": slot_hint,
             "mount_point": mount_point,
@@ -124,10 +137,10 @@ def storage_inventory() -> list[dict[str, Any]]:
             "filesystem_capacity_bytes": stats["total_bytes"],
             "used_bytes": stats["used_bytes"],
             "available_bytes": stats["available_bytes"],
-            "block_device_capacity_bytes": _block_size_bytes(source),
+            "block_device_capacity_bytes": block_capacity,
             "capacity_note": (
                 "Block-device size is unavailable; filesystem capacity shown."
-                if _block_size_bytes(source) is None
+                if block_capacity is None
                 else "Block-device and filesystem capacity are reported separately."
             ),
         })
