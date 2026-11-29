@@ -64,3 +64,12 @@ A feature is not complete because its screen exists. It is complete when the und
 - Linux `/proc/mounts` octal escapes are decoded as bytes through the host filesystem codec, so UTF-8 names are reconstructed correctly and non-UTF-8 bytes remain lossless through surrogateescape.
 - Octal values above `0xff` remain unchanged rather than being converted into unrelated Unicode characters.
 - Host regression coverage includes space/backslash escapes, UTF-8 multi-byte names, non-UTF-8 bytes and out-of-range octal sequences. This remains a host test; it does not replace a live muOS mount probe.
+
+
+## Package path-tree safety — 2026-11-29
+
+- [x] Reject case-folded collisions in parent path components inside `.muxapp` archives.
+- [x] Reject file/directory prefix conflicts and non-regular filesystem entries before accepting a package.
+- [x] Add regression coverage and document the removable-media compatibility boundary.
+- Evidence: [Project checks and device package #46272824350](https://github.com/SilverCrow2323/comet-desk/actions/runs/46272824350) passed Python, Lua and package-build jobs.
+- Remaining gates: physical RG35XX H launch, controller mapping, Debian guest/session and Uplink validation.
