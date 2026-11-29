@@ -48,12 +48,14 @@ def parse_meminfo() -> dict[str, int | None]:
 
 
 def _unescape_mount_field(value: str) -> str:
-    """Decode Linux /proc/mounts octal escapes without accepting invalid bytes."""
-    def decode(match: re.Match[str]) -> str:
-        codepoint = int(match.group(1), 8)
-        return chr(codepoint) if codepoint <= 0xFF else match.group(0)
+    """Decode Linux /proc/mounts octal bytes using the filesystem codec."""
+    raw = os.fsencode(value)
 
-    return re.sub(r"\\([0-7]{3})", decode, value)
+    def decode(match: re.Match[bytes]) -> bytes:
+        codepoint = int(match.group(1), 8)
+        return bytes((codepoint,)) if codepoint <= 0xFF else match.group(0)
+
+    return os.fsdecode(re.sub(rb"\\([0-7]{3})", decode, raw))
 
 
 def _mounts() -> list[dict[str, str]]:
