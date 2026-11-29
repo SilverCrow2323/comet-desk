@@ -76,6 +76,43 @@ def test_rejects_casefolded_duplicate_paths(tmp_path):
     assert any("duplicate or case-colliding" in error for error in validate_archive(path))
 
 
+def test_rejects_case_collision_in_parent_directory_component(tmp_path):
+    path = tmp_path / "parent-case.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/LOVE/extra.lua"] = b"return {}"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any(
+        "case-colliding archive path component" in error
+        for error in validate_archive(path)
+    )
+
+
+def test_rejects_file_directory_prefix_collision(tmp_path):
+    path = tmp_path / "file-directory.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/data"] = b"not-a-directory"
+    entries["CometDesk/data/child.txt"] = b"child"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any("file/directory path collision" in error for error in validate_archive(path))
+
+
+def test_rejects_special_files_in_muxapp_archive(tmp_path):
+    path = tmp_path / "special-file.muxapp"
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, payload in _valid_entries().items():
+            info = zipfile.ZipInfo(name)
+            mode = stat.S_IFREG | (0o755 if name.endswith("mux_launch.sh") else 0o644)
+            info.external_attr = mode << 16
+            archive.writestr(info, payload)
+        info = zipfile.ZipInfo("CometDesk/data/device-node")
+        info.external_attr = (stat.S_IFCHR | 0o600) << 16
+        archive.writestr(info, b"")
+    assert any(
+        "special filesystem entry is not allowed" in error
+        for error in validate_archive(path)
+    )
+
+
 def test_rejects_expanded_size_budget_before_runtime_read(tmp_path):
     path = tmp_path / "expanded.muxapp"
     _archive(path, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
