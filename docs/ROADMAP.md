@@ -56,3 +56,10 @@ A feature is not complete because its screen exists. It is complete when the und
 - Absent mounts, read-only filesystems, unknown write state and unknown space fail closed. No payload is staged and no installation action is exposed.
 - Lua regression tests cover target selection and capacity decisions. Physical RG35XX H validation remains outstanding.
 - Details: [Desktop setup target preflight](SETUP_TARGET_PREFLIGHT.md).
+
+
+## Mount path encoding hardening — 2026-11-29
+
+- Linux `/proc/mounts` octal escapes are decoded as bytes through the host filesystem codec, so UTF-8 names are reconstructed correctly and non-UTF-8 bytes remain lossless through surrogateescape.
+- Octal values above `0xff` remain unchanged rather than being converted into unrelated Unicode characters.
+- Host regression coverage includes space/backslash escapes, UTF-8 multi-byte names, non-UTF-8 bytes and out-of-range octal sequences. This remains a host test; it does not replace a live muOS mount probe.
