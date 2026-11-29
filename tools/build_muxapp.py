@@ -97,7 +97,10 @@ def validate_archive(
             if len(infos) > max_members:
                 return ["archive exceeds the configured entry-count limit"]
             top = set()
-            seen = set()
+            # Check every path component: full-path checks alone miss
+            # "CometDesk/LOVE/a.lua" versus "CometDesk/love/b.lua" on
+            # case-insensitive removable media.
+            nodes = {}
             seen_exact = set()
             expanded_total = 0
             for item in infos:
@@ -106,11 +109,31 @@ def validate_archive(
                 if not name or "\\" in name or member.is_absolute() or ".." in member.parts:
                     errors.append(f"unsafe archive path: {name!r}")
                     continue
-                folded = member.as_posix().casefold()
-                if folded in seen:
-                    errors.append(f"duplicate or case-colliding archive entry: {name}")
-                seen.add(folded)
-                seen_exact.add(member.as_posix())
+                normalized = member.as_posix().rstrip("/")
+                parts = PurePosixPath(normalized).parts
+                if not parts:
+                    errors.append(f"unsafe archive path: {name!r}")
+                    continue
+                is_dir = item.is_dir()
+                for index in range(len(parts)):
+                    prefix = "/".join(parts[: index + 1])
+                    folded_prefix = prefix.casefold()
+                    is_leaf = index == len(parts) - 1
+                    node_is_dir = not is_leaf or is_dir
+                    previous = nodes.get(folded_prefix)
+                    if previous is not None:
+                        previous_name, previous_is_dir, previous_explicit = previous
+                        if previous_name != prefix:
+                            errors.append(f"case-colliding archive path component: {prefix}")
+                        elif previous_is_dir != node_is_dir:
+                            errors.append(f"file/directory path collision: {prefix}")
+                        elif is_leaf and previous_explicit:
+                            errors.append(f"duplicate or case-colliding archive entry: {name}")
+                        elif is_leaf:
+                            nodes[folded_prefix] = (prefix, node_is_dir, True)
+                    else:
+                        nodes[folded_prefix] = (prefix, node_is_dir, is_leaf)
+                seen_exact.add(member.as_posix().rstrip("/"))
                 if item.file_size < 0 or item.compress_size < 0:
                     errors.append(f"invalid archive entry size: {name}")
                     continue
@@ -127,8 +150,10 @@ def validate_archive(
                 if member.parts:
                     top.add(member.parts[0])
                 mode = (item.external_attr >> 16) & 0xFFFF
-                if stat.S_ISLNK(mode):
-                    errors.append(f"symlink is not allowed: {name}")
+                kind = stat.S_IFMT(mode)
+                allowed_kind = stat.S_IFDIR if is_dir else stat.S_IFREG
+                if kind not in (0, allowed_kind):
+                    errors.append(f"special filesystem entry is not allowed: {name}")
             if top != {"CometDesk"}:
                 errors.append("archive must contain exactly one CometDesk/ root")
             for required in REQUIRED:
