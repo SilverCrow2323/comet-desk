@@ -80,3 +80,10 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Verify block-device capacity is resolved from the parent mmcblk disk's 512-byte sector count, and malformed sysfs values remain unknown.
 - Evidence: [Project checks and device package #46276894724](https://github.com/SilverCrow2323/comet-desk/actions/runs/46276894724) passed Python, Lua and MUX package jobs.
 - These are host tests. Live mount topology, controller mapping, session startup and storage behavior still require physical RG35XX H / muOS validation.
+
+## Storage-probe regression and package verification — 2026-11-29
+
+- [x] Validate Python source and package tooling, including mount-field decoding and capacity-probe regressions.
+- [x] Parse the LÖVE Lua sources and build the installable RG35XX H .muxapp artifact in CI.
+- Evidence: [CI run #46277081075](https://github.com/SilverCrow2323/comet-desk/actions/runs/46277081075) passed all three jobs (Python, Lua and muxapp).
+- Next gate: physical RG35XX H boot, storage probing on real mounts, controller/session lifecycle, Debian guest and Uplink integration. The CI artifact is not a hardware qualification.
