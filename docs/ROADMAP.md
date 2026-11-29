@@ -16,8 +16,8 @@
 - [ ] Add a diagnostics report export.
 
 ## Phase 2 — Desktop setup
-- [ ] Select and validate a target storage location.
-- [ ] Calculate required and available space.
+- [x] Select a detected TF1/TF2 target only when the mount, free space and writable state are positively known; selection is read-only and session-only.
+- [x] Add a testable required-vs-available space preflight; keep it blocked while the desktop payload size is unknown.
 - [ ] Stage payloads without changing the active system.
 - [ ] Verify checksums and required files.
 - [ ] Add rollback and interrupted-install recovery.
@@ -48,3 +48,11 @@ A feature is not complete because its screen exists. It is complete when the und
 
 - The diagnostic export suite rejects a symlinked destination file even when overwrite is requested. Python, Lua and `.muxapp` jobs all passed. RG35XX H boot, Debian guest/session, controller and Uplink behavior remain unverified on hardware.
 - Workflow evidence: [#46181655174](https://github.com/SilverCrow2323/comet-desk/actions/runs/46181655174).
+
+
+## Setup target preflight — 2026-11-29
+
+- Added a controller-operable TF1/TF2 target selection screen backed by a pure Lua preflight module.
+- Absent mounts, read-only filesystems, unknown write state and unknown space fail closed. No payload is staged and no installation action is exposed.
+- Lua regression tests cover target selection and capacity decisions. Physical RG35XX H validation remains outstanding.
+- Details: [Desktop setup target preflight](SETUP_TARGET_PREFLIGHT.md).
