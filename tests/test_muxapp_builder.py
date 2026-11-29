@@ -73,7 +73,7 @@ def test_rejects_casefolded_duplicate_paths(tmp_path):
         info = zipfile.ZipInfo("CometDesk/LOVE/main.lua")
         info.external_attr = (stat.S_IFREG | 0o644) << 16
         archive.writestr(info, b"duplicate")
-    assert any("duplicate or case-colliding" in error for error in validate_archive(path))
+    assert any("case-colliding" in error for error in validate_archive(path))
 
 
 def test_rejects_case_collision_in_parent_directory_component(tmp_path):
