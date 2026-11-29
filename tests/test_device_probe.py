@@ -88,3 +88,26 @@ def test_probe_is_read_only_and_includes_live_storage(monkeypatch):
     assert result["read_only"] is True
     assert result["storage"] == []
     assert result["memory"]["total_bytes"] == 1024
+
+
+
+def test_mount_field_decodes_octal_escapes():
+    assert probe._unescape_mount_field(r"/mnt/My\040Card") == "/mnt/My Card"
+    assert probe._unescape_mount_field(r"/mnt/My\134Card") == r"/mnt/My\Card"
+
+
+def test_block_device_capacity_uses_parent_disk_sector_count(monkeypatch):
+    def fake_read_text(path):
+        path = Path(path)
+        if path.parent.name == "mmcblk0" and path.name == "size":
+            return "2048"
+        return None
+
+    monkeypatch.setattr(probe, "read_text", fake_read_text)
+    assert probe._block_size_bytes("/dev/mmcblk0p1") == 2048 * 512
+    assert probe._block_size_bytes("/dev/mmcblk0") == 2048 * 512
+
+
+def test_block_device_capacity_rejects_non_numeric_sysfs_value(monkeypatch):
+    monkeypatch.setattr(probe, "read_text", lambda _path: "2048 sectors")
+    assert probe._block_size_bytes("/dev/mmcblk0p1") is None
