@@ -17,8 +17,11 @@ local notice = "SYSTEM READY // PROTOTYPE MODE"
 local noticeTimer = 0
 local fonts = {}
 local probe = nil
+local setup = require("desktop_setup")
 local device = { handheld = "Unknown", soc = "Unknown", architecture = "Unknown", firmware = "Unknown", storage = {} }
 local probeTimer = 0
+local setupIndex = 1
+local setupTarget = nil
 local colors = {
     bg = { 0.035, 0.047, 0.075 },
     panel = { 0.065, 0.086, 0.125 },
@@ -166,6 +169,31 @@ local function drawDiagnostics()
     text(storageLine("TF2", tf2) .. "  [" .. short(tf2.filesystem, 8) .. "]", 248, 392, fonts.tiny, colors.white)
 end
 
+local function drawSetup()
+    text(pages[activePage].subtitle, 235, 127, fonts.small, colors.muted)
+    local candidates = setup.candidates(device.storage)
+    for i, item in ipairs(candidates) do
+        local y = 164 + (i - 1) * 92
+        local active = i == setupIndex
+        local selectable, reason = setup.can_select(item)
+        rounded(230, y, 390, 78, active and colors.panel2 or colors.panel,
+            active and colors.cyan or colors.line)
+        text(item.label .. "  //  " .. item.mount, 248, y + 12, fonts.medium,
+            active and colors.cyan or colors.white)
+        text(item.status .. "  /  " .. reason, 248, y + 36, fonts.tiny,
+            selectable and colors.green or colors.amber)
+        local stats = item.stats or {}
+        text("FREE " .. formatBytes(stats.free_bytes) .. "  /  TOTAL " ..
+            formatBytes(stats.total_bytes), 248, y + 55, fonts.tiny, colors.muted)
+    end
+    local candidate = setup.select_candidate(candidates, setupIndex)
+    local preflight = setup.preflight(candidate, nil)
+    rounded(230, 354, 390, 56, colors.panel, colors.line)
+    text("TARGET: " .. (setupTarget or "NOT SELECTED"), 248, 365, fonts.small, colors.cyan)
+    text("PREFLIGHT: " .. preflight.status, 248, 384, fonts.tiny, colors.amber)
+    text("A SELECT  /  DPAD CHOOSE  /  B BACK", 248, 398, fonts.tiny, colors.muted)
+end
+
 local function drawModule()
     local page = pages[activePage]
     text(page.subtitle, 235, 127, fonts.small, colors.muted)
@@ -223,6 +251,7 @@ function love.draw()
     drawHeader()
     drawNavigation()
     if activePage == 1 then drawOverview()
+    elseif activePage == 2 then drawSetup()
     elseif activePage == 5 then drawDiagnostics()
     else drawModule() end
     drawFooter()
@@ -233,12 +262,36 @@ local function activate()
     activePage = selected
     if activePage == 1 then
         setNotice("OVERVIEW // READ-ONLY")
+    elseif activePage == 2 then
+        setNotice("SETUP // SELECT A DETECTED TARGET // READ-ONLY")
     else
         setNotice(pages[activePage].title .. " // COMING SOON")
     end
 end
 
 function love.keypressed(key)
+    if activePage == 2 then
+        if key == "up" or key == "w" or key == "left" then
+            setupIndex = ((setupIndex - 2) % 2) + 1
+        elseif key == "down" or key == "s" or key == "right" then
+            setupIndex = (setupIndex % 2) + 1
+        elseif key == "return" or key == "space" or key == "z" then
+            local candidate = setup.select_candidate(setup.candidates(device.storage), setupIndex)
+            local selectable, reason = setup.can_select(candidate)
+            if selectable then
+                setupTarget = candidate.id
+                setNotice("TARGET SELECTED // PREFLIGHT ONLY // NO INSTALL")
+            else
+                setNotice("TARGET BLOCKED // " .. reason)
+            end
+        elseif key == "escape" or key == "x" or key == "backspace" then
+            activePage = 1
+            selected = 1
+            setNotice("RETURNED TO OVERVIEW")
+        end
+        return
+    end
+
     if key == "up" or key == "w" then
         selected = ((selected - 2) % #pages) + 1
     elseif key == "down" or key == "s" then
@@ -258,7 +311,11 @@ function love.gamepadpressed(_, button)
     elseif button == "dpdown" or button == "rightshoulder" then
         love.keypressed("down")
     elseif button == "a" or button == "start" then
-        activate()
+        if activePage == 2 then
+            love.keypressed("return")
+        else
+            activate()
+        end
     elseif button == "b" or button == "back" then
         love.keypressed("escape")
     end
