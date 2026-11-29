@@ -63,11 +63,18 @@ local function filesystemStats(path)
         local total = tonumber(item.f_blocks) * unit
         local free = tonumber(item.f_bavail) * unit
         local used = (tonumber(item.f_blocks) - tonumber(item.f_bfree)) * unit
+        local flags = tonumber(item.f_flag)
+        local readOnly = nil
+        if bit and type(bit.band) == "function" and flags then
+            readOnly = bit.band(flags, 1) ~= 0
+        elseif bit32 and type(bit32.band) == "function" and flags then
+            readOnly = bit32.band(flags, 1) ~= 0
+        end
         return {
             total_bytes = total,
             used_bytes = used,
             free_bytes = free,
-            read_only = bit and bit.band(tonumber(item.f_flag), 1) ~= 0 or false,
+            read_only = readOnly,
         }
     end)
     if ok then return result end
