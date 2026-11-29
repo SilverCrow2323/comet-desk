@@ -1,4 +1,5 @@
 import importlib.util
+import os
 from pathlib import Path
 
 MODULE = Path(__file__).parents[1] / "service" / "device_probe.py"
@@ -51,3 +52,14 @@ def test_storage_inventory_reads_block_capacity_once_per_mount(monkeypatch):
         "Block-device and filesystem capacity are reported separately."
     )
     assert result[0]["read_only"] is True
+
+
+def test_mount_fields_decode_utf8_bytes_as_one_filesystem_path():
+    expected = os.fsdecode(b"/mnt/caf\xc3\xa9")
+    assert probe._unescape_mount_field(r"/mnt/caf\303\251") == expected
+
+
+def test_mount_fields_preserve_non_utf8_bytes_and_out_of_range_escapes():
+    non_utf8 = os.fsdecode(b"/mnt/card\xff")
+    assert probe._unescape_mount_field(non_utf8) == non_utf8
+    assert probe._unescape_mount_field(r"/mnt/card\400") == r"/mnt/card\400"
