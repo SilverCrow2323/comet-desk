@@ -63,3 +63,61 @@ def test_mount_fields_preserve_non_utf8_bytes_and_out_of_range_escapes():
     non_utf8 = os.fsdecode(b"/mnt/card\xff")
     assert probe._unescape_mount_field(non_utf8) == non_utf8
     assert probe._unescape_mount_field(r"/mnt/card\400") == r"/mnt/card\400"
+
+
+def test_filesystem_stats_rejects_impossible_block_accounting(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        probe.os,
+        "statvfs",
+        lambda _path: SimpleNamespace(
+            f_frsize=4096,
+            f_bsize=4096,
+            f_blocks=10,
+            f_bfree=11,
+            f_bavail=12,
+        ),
+    )
+    assert probe._filesystem_stats("/mnt/mmc") is None
+
+
+def test_filesystem_stats_uses_block_size_when_fragment_size_is_zero(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        probe.os,
+        "statvfs",
+        lambda _path: SimpleNamespace(
+            f_frsize=0,
+            f_bsize=4096,
+            f_blocks=100,
+            f_bfree=40,
+            f_bavail=30,
+        ),
+    )
+    assert probe._filesystem_stats("/mnt/mmc") == {
+        "total_bytes": 409600,
+        "used_bytes": 245760,
+        "available_bytes": 122880,
+    }
+
+
+def test_storage_inventory_omits_mounts_with_impossible_capacity_stats(monkeypatch):
+    monkeypatch.setattr(
+        probe,
+        "_mounts",
+        lambda: [{
+            "source": "/dev/mmcblk0p1",
+            "mount_point": "/mnt/mmc",
+            "filesystem": "ext4",
+            "options": "rw,relatime",
+        }],
+    )
+    monkeypatch.setattr(probe, "_filesystem_stats", lambda _path: None)
+    monkeypatch.setattr(
+        probe,
+        "_block_size_bytes",
+        lambda _source: (_ for _ in ()).throw(AssertionError("invalid mount must be skipped")),
+    )
+    assert probe.storage_inventory() == []
