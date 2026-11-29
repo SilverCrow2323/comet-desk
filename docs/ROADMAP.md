@@ -87,3 +87,12 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Parse the LÖVE Lua sources and build the installable RG35XX H .muxapp artifact in CI.
 - Evidence: [CI run #46277081075](https://github.com/SilverCrow2323/comet-desk/actions/runs/46277081075) passed all three jobs (Python, Lua and muxapp).
 - Next gate: physical RG35XX H boot, storage probing on real mounts, controller/session lifecycle, Debian guest and Uplink integration. The CI artifact is not a hardware qualification.
+
+
+## Statvfs arithmetic acceptance — 2026-11-29
+
+- [x] Add host regressions for impossible `f_blocks` / `f_bfree` / `f_bavail` relationships; an invalid mount is omitted rather than reported with invented capacity.
+- [x] Pin the documented `f_bsize` fallback when `f_frsize` is zero, including exact byte arithmetic.
+- [x] Assert that an invalid filesystem measurement prevents the later block-device probe from being presented as a complete storage row.
+- [ ] Verify the updated Python, Lua and `.muxapp` CI jobs on this PR head.
+- Physical RG35XX H/muOS storage probing remains outstanding; host fixtures do not certify live TF1/TF2 mount behavior.
