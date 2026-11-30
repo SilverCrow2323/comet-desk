@@ -52,3 +52,11 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Replace the missing Dolphin Rt:Core source commit in the LÖVE 11.5 runtime URL with the verified repository commit `e71832495b2bb4b4eac3172af12905a898408be7`.
 - [x] Confirm the referenced `liblove-11.5.so` Git blob SHA-1 matches the builder's pinned `f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da`.
 - [ ] Re-run the complete `.muxapp` builder in CI and then install/test on the RG35XX H; the source pin check is not a hardware test.
+
+
+## 2026-11-30 — bounded `.muxapp` expansion
+
+- [x] Reject archives whose declared total uncompressed size exceeds 256 MiB.
+- [x] Reject individual archive entries larger than 128 MiB before reading runtime payloads.
+- [x] Add regression tests with lowered test-only limits to exercise both rejection paths without large fixtures.
+- [ ] Rebuild and install on an RG35XX H with muOS Andromeda; host ZIP validation is not physical-device proof.
