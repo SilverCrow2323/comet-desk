@@ -49,6 +49,22 @@ def test_rejects_path_traversal(tmp_path):
     assert any("unsafe archive path" in error for error in validate_archive(path))
 
 
+def test_rejects_casefold_colliding_paths(tmp_path):
+    path = tmp_path / "case-collision.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/LOVE/main.lua"] = b"shadow"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any("case-colliding" in error for error in validate_archive(path))
+
+
+def test_rejects_ambiguous_raw_path_components(tmp_path):
+    path = tmp_path / "ambiguous-path.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/love//alias.lua"] = b"ambiguous"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any("ambiguous archive path" in error for error in validate_archive(path))
+
+
 def test_rejects_missing_runtime(tmp_path):
     path = tmp_path / "incomplete.muxapp"
     entries = _valid_entries()
