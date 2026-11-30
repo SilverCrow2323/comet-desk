@@ -1,6 +1,10 @@
 from pathlib import Path
+import sys
 import stat
 import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from tools.build_muxapp import validate_archive
 
