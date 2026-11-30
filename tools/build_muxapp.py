@@ -25,6 +25,7 @@ REQUIRED = (
     "mux_launch.sh", "love/main.lua", "love/conf.lua", "love/device_probe.lua",
 )
 AARCH64_MACHINE = 183
+MAX_ARCHIVE_ENTRIES = 4096
 LOVE_BLOB_SHA1 = "f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da"
 LOVE_RUNTIME_SOURCE_URL = "https://raw.githubusercontent.com/SilverCrow2323/dolphin-rt-core/79bdfc7707fd0785828e7a3f1146e775a6f312/Core_History/Dolphin%20RtCore%20for%20MuOS%20v11.5.00%20Triptych/Flavour%20III%20%7C%20'Frontendone'%20%5B%20Full%20L%C3%96VE%20Frontend%20GUI%20%5D/DolphinUI/lib/liblove-11.5.so"
 
@@ -77,22 +78,34 @@ def validate_archive(path: Path) -> list[str]:
     try:
         with zipfile.ZipFile(path) as archive:
             infos = archive.infolist()
-            names = [item.filename for item in infos]
             if not infos:
                 return ["archive is empty"]
+            if len(infos) > MAX_ARCHIVE_ENTRIES:
+                errors.append(f"archive exceeds {MAX_ARCHIVE_ENTRIES} entries")
+                return errors
             top = set()
             seen = set()
             for item in infos:
                 name = item.filename
-                member = PurePosixPath(name)
-                if not name or "\\" in name or member.is_absolute() or ".." in member.parts:
-                    errors.append(f"unsafe archive path: {name!r}")
+                is_dir = item.is_dir()
+                raw_name = name[:-1] if is_dir and name.endswith("/") else name
+                parts = raw_name.split("/")
+                if (
+                    not raw_name
+                    or name.startswith("/")
+                    or "\\" in name
+                    or ":" in name
+                    or any(part in {"", ".", ".."} for part in parts)
+                    or any(ord(character) < 32 or ord(character) == 127 for character in name)
+                ):
+                    errors.append(f"unsafe or ambiguous archive path: {name!r}")
                     continue
-                if name in seen:
-                    errors.append(f"duplicate archive entry: {name}")
-                seen.add(name)
-                if member.parts:
-                    top.add(member.parts[0])
+                folded = raw_name.casefold()
+                if folded in seen:
+                    errors.append(f"duplicate or case-colliding archive entry: {name}")
+                    continue
+                seen.add(folded)
+                top.add(parts[0])
                 mode = (item.external_attr >> 16) & 0xFFFF
                 if stat.S_ISLNK(mode):
                     errors.append(f"symlink is not allowed: {name}")
