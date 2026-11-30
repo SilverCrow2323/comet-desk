@@ -6,6 +6,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import tools.build_muxapp as builder
 from tools.build_muxapp import validate_archive
 
 
@@ -67,6 +68,20 @@ def test_rejects_ambiguous_raw_path_components(tmp_path):
     entries["CometDesk/love//alias.lua"] = b"ambiguous"
     _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
     assert any("ambiguous archive path" in error for error in validate_archive(path))
+
+
+def test_rejects_total_uncompressed_size_over_budget(tmp_path, monkeypatch):
+    monkeypatch.setattr(builder, "MAX_ARCHIVE_UNCOMPRESSED_BYTES", 128)
+    path = tmp_path / "expanded-too-large.muxapp"
+    _archive(path, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
+    assert any("uncompressed bytes" in error for error in validate_archive(path))
+
+
+def test_rejects_single_oversized_uncompressed_entry(tmp_path, monkeypatch):
+    monkeypatch.setattr(builder, "MAX_ARCHIVE_ENTRY_BYTES", 32)
+    path = tmp_path / "entry-too-large.muxapp"
+    _archive(path, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
+    assert any("entry exceeds" in error for error in validate_archive(path))
 
 
 def test_rejects_missing_runtime(tmp_path):
