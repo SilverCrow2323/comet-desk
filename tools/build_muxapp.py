@@ -112,11 +112,11 @@ def validate_archive(path: Path) -> list[str]:
             if top != {"CometDesk"}:
                 errors.append("archive must contain exactly one CometDesk/ root")
             for required in REQUIRED:
-                if "CometDesk/" + required not in seen:
+                if ("CometDesk/" + required).casefold() not in seen:
                     errors.append(f"required file missing: {required}")
             for required in RUNTIME_FILES:
                 name = "CometDesk/" + required
-                if name not in seen:
+                if name.casefold() not in seen:
                     errors.append(f"runtime file missing: {required}")
                     continue
                 data = archive.read(name)
