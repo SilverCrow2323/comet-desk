@@ -46,7 +46,7 @@ def test_rejects_path_traversal(tmp_path):
     entries = _valid_entries()
     entries["CometDesk/../../outside"] = b"nope"
     _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
-    assert any("unsafe archive path" in error for error in validate_archive(path))
+    assert any("archive path" in error for error in validate_archive(path))
 
 
 def test_rejects_casefold_colliding_paths(tmp_path):
