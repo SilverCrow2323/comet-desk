@@ -37,3 +37,11 @@
 ## Release rule
 
 A feature is not complete because its screen exists. It is complete when the underlying operation is implemented, validated, safely fails, and has been tested on the target device.
+
+
+## 2026-11-30 — package archive validation
+
+- [x] Bound the number of entries accepted by the `.muxapp` validator.
+- [x] Reject raw path ambiguity, control/reserved characters and case-folded collisions before accepting a package.
+- [x] Add regression fixtures for case-colliding and repeated-separator paths.
+- [ ] Build and install the package on a physical RG35XX H running muOS Andromeda; host archive checks are not device validation.
