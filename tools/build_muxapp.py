@@ -26,6 +26,8 @@ REQUIRED = (
 )
 AARCH64_MACHINE = 183
 MAX_ARCHIVE_ENTRIES = 4096
+MAX_ARCHIVE_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
+MAX_ARCHIVE_ENTRY_BYTES = 128 * 1024 * 1024
 LOVE_BLOB_SHA1 = "f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da"
 LOVE_RUNTIME_SOURCE_URL = "https://raw.githubusercontent.com/SilverCrow2323/dolphin-rt-core/e71832495b2bb4b4eac3172af12905a898408be7/Core_History/Dolphin%20RtCore%20for%20MuOS%20v11.5.00%20Triptych/Flavour%20III%20%7C%20'Frontendone'%20%5B%20Full%20L%C3%96VE%20Frontend%20GUI%20%5D/DolphinUI/lib/liblove-11.5.so"
 
@@ -83,6 +85,12 @@ def validate_archive(path: Path) -> list[str]:
             if len(infos) > MAX_ARCHIVE_ENTRIES:
                 errors.append(f"archive exceeds {MAX_ARCHIVE_ENTRIES} entries")
                 return errors
+            expanded_size = sum(item.file_size for item in infos)
+            if expanded_size > MAX_ARCHIVE_UNCOMPRESSED_BYTES:
+                return [f"archive exceeds {MAX_ARCHIVE_UNCOMPRESSED_BYTES} uncompressed bytes"]
+            oversized = next((item for item in infos if item.file_size > MAX_ARCHIVE_ENTRY_BYTES), None)
+            if oversized is not None:
+                return [f"archive entry exceeds {MAX_ARCHIVE_ENTRY_BYTES} uncompressed bytes: {oversized.filename}"]
             top = set()
             seen = set()
             for item in infos:
