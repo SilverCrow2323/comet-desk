@@ -45,3 +45,10 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Reject raw path ambiguity, control/reserved characters and case-folded collisions before accepting a package.
 - [x] Add regression fixtures for case-colliding and repeated-separator paths.
 - [ ] Build and install the package on a physical RG35XX H running muOS Andromeda; host archive checks are not device validation.
+
+
+## 2026-11-30 — reproducible runtime source pin
+
+- [x] Replace the missing Dolphin Rt:Core source commit in the LÖVE 11.5 runtime URL with the verified repository commit `e71832495b2bb4b4eac3172af12905a898408be7`.
+- [x] Confirm the referenced `liblove-11.5.so` Git blob SHA-1 matches the builder's pinned `f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da`.
+- [ ] Re-run the complete `.muxapp` builder in CI and then install/test on the RG35XX H; the source pin check is not a hardware test.
