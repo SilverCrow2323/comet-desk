@@ -113,3 +113,19 @@ def test_rejects_file_directory_prefix_collisions(tmp_path):
     entries["CometDesk/love"] = b"this file conflicts with the love/ directory"
     _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
     assert any("collides with an existing directory path" in error for error in validate_archive(path))
+
+
+def test_rejects_non_nfc_archive_paths(tmp_path):
+    path = tmp_path / "non-nfc.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/love/e\u0301.lua"] = b"ambiguous Unicode spelling"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any("unsafe or ambiguous archive path" in error for error in validate_archive(path))
+
+
+def test_rejects_unicode_format_controls_in_archive_paths(tmp_path):
+    path = tmp_path / "bidi-control.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/love/\u202e.lua"] = b"bidi control"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any("unsafe or ambiguous archive path" in error for error in validate_archive(path))
