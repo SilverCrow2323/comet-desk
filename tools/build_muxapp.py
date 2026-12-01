@@ -11,6 +11,7 @@ import tempfile
 import urllib.error
 import urllib.request
 import zipfile
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
@@ -105,7 +106,8 @@ def validate_archive(path: Path) -> list[str]:
                     or "\\" in name
                     or ":" in name
                     or any(part in {"", ".", ".."} for part in parts)
-                    or any(ord(character) < 32 or ord(character) == 127 for character in name)
+                    or any(unicodedata.category(character) in {"Cc", "Cf", "Cs"} for character in name)
+                    or name != unicodedata.normalize("NFC", name)
                 ):
                     errors.append(f"unsafe or ambiguous archive path: {name!r}")
                     continue
