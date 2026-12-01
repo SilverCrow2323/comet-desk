@@ -57,4 +57,9 @@ local exported, err = diagnostics.export(device, failed, "2026-12-01T15:00:00Z")
 assert(exported == false)
 assert(err == "simulated write failure")
 
+local oversized = diagnostics.render({ model = string.rep("x", 10000) }, "2026-12-01T15:00:00Z")
+assert(#oversized < 8192)
+assert(oversized:find("model=" .. string.rep("x", 256), 1, true))
+assert(not oversized:find("model=" .. string.rep("x", 257), 1, true))
+
 print("Comet Desk diagnostic export tests passed")
