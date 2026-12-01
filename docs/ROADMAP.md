@@ -76,3 +76,11 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Reject file/directory prefix collisions (a file cannot also be used as a parent of another archive entry).
 - [x] Add host regressions for FIFO metadata and a file colliding with the `love/` directory tree.
 - [ ] Keep actual RG35XX H install, controller and muOS runtime checks as separate physical-device gates.
+
+
+## 2026-12-01 — Unicode archive-path normalization
+
+- [x] Reject non-NFC archive path spellings to avoid visually equivalent but byte-distinct package entries.
+- [x] Reject Unicode format and surrogate control categories, including bidirectional formatting controls.
+- [x] Add host regressions for decomposed Unicode and a bidi-control path.
+- [ ] Keep RG35XX H installation and controller/UI parity as separate physical-device gates.
