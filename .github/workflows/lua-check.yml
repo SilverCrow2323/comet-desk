@@ -19,7 +19,10 @@ jobs:
           luac5.1 -p love/main.lua
           luac5.1 -p love/conf.lua
           luac5.1 -p love/device_probe.lua
+          luac5.1 -p love/diagnostics.lua
           sh -n mux_launch.sh
+      - name: Test bounded diagnostic report export
+        run: lua5.1 tests/test_diagnostics_export.lua
 
   python:
     runs-on: ubuntu-latest
