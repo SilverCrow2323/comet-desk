@@ -13,7 +13,7 @@
 - [x] Show unknown values honestly; refine confidence scoring after physical-device evidence.
 - [x] Read TF1/TF2 total and available space with read-only statvfs when supported.
 - [x] Report filesystem read-only state when available.
-- [ ] Add a diagnostics report export.
+- [x] Add a bounded, user-triggered diagnostics report export to the LÖVE app save directory.
 
 ## Phase 2 — Desktop setup
 - [ ] Select and validate a target storage location.
@@ -60,3 +60,12 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Reject individual archive entries larger than 128 MiB before reading runtime payloads.
 - [x] Add regression tests with lowered test-only limits to exercise both rejection paths without large fixtures.
 - [ ] Rebuild and install on an RG35XX H with muOS Andromeda; host ZIP validation is not physical-device proof.
+
+
+## 2026-12-01 — diagnostics export and unknown-state parity
+
+- [x] Add a user-triggered plain-text report export under the LÖVE application save directory; do not write to arbitrary paths.
+- [x] Include device, firmware and TF1/TF2 capacity data while omitting raw mount source paths and credentials.
+- [x] Sanitize line/control characters in report values and preserve unavailable read-only state as unknown.
+- [x] Add a Lua 5.1 host test for report contents, sanitization and write failure handling.
+- [ ] Verify report retrieval and UI input on the RG35XX H running muOS Andromeda.
