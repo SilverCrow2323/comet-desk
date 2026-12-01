@@ -1,0 +1,70 @@
+-- Comet Desk // bounded, app-local diagnostic report export
+local M = {}
+
+local function clean(value)
+    local text = tostring(value or "Unknown")
+    text = text:gsub("[%c=]", " ")
+    text = text:gsub("%s+", " ")
+    return text
+end
+
+local function number(value)
+    if type(value) ~= "number" then return "Unknown" end
+    return string.format("%.0f", value)
+end
+
+local function readOnly(stats)
+    if type(stats) ~= "table" or stats.read_only == nil then
+        return "unknown"
+    end
+    return stats.read_only and "true" or "false"
+end
+
+function M.render(device, generatedAt)
+    device = type(device) == "table" and device or {}
+    local storage = type(device.storage) == "table" and device.storage or {}
+    local lines = {
+        "COMET DESK DIAGNOSTICS",
+        "schema_version=1",
+        "generated_at=" .. clean(generatedAt or os.date("!%Y-%m-%dT%H:%M:%SZ")),
+        "probe_read_only=true",
+        "handheld=" .. clean(device.handheld),
+        "model=" .. clean(device.model),
+        "soc=" .. clean(device.soc),
+        "architecture=" .. clean(device.architecture),
+        "memory_mb=" .. number(device.memory_mb),
+        "firmware=" .. clean(device.firmware),
+        "storage_stats_available=" .. (device.storage_stats_available and "true" or "false"),
+    }
+
+    for _, key in ipairs({ "tf1", "tf2" }) do
+        local item = type(storage[key]) == "table" and storage[key] or {}
+        local stats = type(item.stats) == "table" and item.stats or {}
+        lines[#lines + 1] = "storage_" .. key .. "_status=" .. clean(item.status)
+        lines[#lines + 1] = "storage_" .. key .. "_mount=" .. clean(item.mount)
+        lines[#lines + 1] = "storage_" .. key .. "_filesystem=" .. clean(item.filesystem)
+        lines[#lines + 1] = "storage_" .. key .. "_total_bytes=" .. number(stats.total_bytes)
+        lines[#lines + 1] = "storage_" .. key .. "_used_bytes=" .. number(stats.used_bytes)
+        lines[#lines + 1] = "storage_" .. key .. "_free_bytes=" .. number(stats.free_bytes)
+        lines[#lines + 1] = "storage_" .. key .. "_read_only=" .. readOnly(stats)
+    end
+
+    return table.concat(lines, "\n") .. "\n"
+end
+
+function M.export(device, filesystem, generatedAt)
+    if type(filesystem) ~= "table" or type(filesystem.write) ~= "function" then
+        return false, "filesystem write unavailable"
+    end
+    local ok, err = filesystem.write("diagnostics.txt", M.render(device, generatedAt))
+    if not ok then
+        return false, err or "write failed"
+    end
+    local location = nil
+    if type(filesystem.getSaveDirectory) == "function" then
+        location = filesystem.getSaveDirectory()
+    end
+    return true, location
+end
+
+return M
