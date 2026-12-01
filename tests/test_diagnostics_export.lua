@@ -62,4 +62,20 @@ assert(#oversized < 8192)
 assert(oversized:find("model=" .. string.rep("x", 256), 1, true))
 assert(not oversized:find("model=" .. string.rep("x", 257), 1, true))
 
+
+local nonfinite = diagnostics.render({
+    storage = {
+        tf1 = {
+            stats = {
+                total_bytes = math.huge,
+                used_bytes = 0 / 0,
+                free_bytes = -math.huge
+            }
+        }
+    }
+}, "2026-12-01T15:00:00Z")
+assert(nonfinite:find("storage_tf1_total_bytes=Unknown", 1, true))
+assert(nonfinite:find("storage_tf1_used_bytes=Unknown", 1, true))
+assert(nonfinite:find("storage_tf1_free_bytes=Unknown", 1, true))
+
 print("Comet Desk diagnostic export tests passed")
