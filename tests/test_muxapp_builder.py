@@ -10,11 +10,11 @@ import tools.build_muxapp as builder
 from tools.build_muxapp import validate_archive
 
 
-def _archive(path: Path, entries: dict[str, bytes], executable=()):
+def _archive(path: Path, entries: dict[str, bytes], executable=(), special=()):
     with zipfile.ZipFile(path, "w") as archive:
         for name, payload in entries.items():
             info = zipfile.ZipInfo(name)
-            mode = stat.S_IFREG | (0o755 if name in executable else 0o644)
+            mode = (stat.S_IFIFO if name in special else stat.S_IFREG) | (0o755 if name in executable else 0o644)
             info.external_attr = mode << 16
             archive.writestr(info, payload)
 
@@ -96,3 +96,20 @@ def test_rejects_non_executable_launcher(tmp_path):
     path = tmp_path / "not-executable.muxapp"
     _archive(path, _valid_entries())
     assert any("not executable" in error for error in validate_archive(path))
+
+
+
+def test_rejects_special_file_entries(tmp_path):
+    path = tmp_path / "special-file.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/runtime.pipe"] = b"not a regular file"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"}, special={"CometDesk/runtime.pipe"})
+    assert any("special file type" in error for error in validate_archive(path))
+
+
+def test_rejects_file_directory_prefix_collisions(tmp_path):
+    path = tmp_path / "file-directory-collision.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/love"] = b"this file conflicts with the love/ directory"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any("collides with an existing directory path" in error for error in validate_archive(path))
