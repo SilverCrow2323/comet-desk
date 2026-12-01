@@ -92,3 +92,9 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Add a regression for a 10,000-character probe value and an 8 KiB report-size ceiling.
 - [x] Keep exports app-local, user-triggered and free of raw probe source paths.
 - [ ] Verify the generated report on an RG35XX H running muOS Andromeda; host Lua tests do not prove device mount detection.
+
+## 2026-12-01 — diagnostics numeric integrity
+
+- [x] Render NaN and positive/negative infinity from storage probes as Unknown instead of emitting misleading numeric counters.
+- [x] Add Lua 5.1 host regressions for all three non-finite cases.
+- [ ] Keep real statvfs behavior, muOS integration and RG35XX H display validation as separate device gates.
