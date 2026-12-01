@@ -84,3 +84,11 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Reject Unicode format and surrogate control categories, including bidirectional formatting controls.
 - [x] Add host regressions for decomposed Unicode and a bidi-control path.
 - [ ] Keep RG35XX H installation and controller/UI parity as separate physical-device gates.
+
+
+## 2026-12-01 — bounded diagnostics payload
+
+- [x] Cap each exported diagnostic field at 256 UTF-8 bytes without cutting a multibyte character.
+- [x] Add a regression for a 10,000-character probe value and an 8 KiB report-size ceiling.
+- [x] Keep exports app-local, user-triggered and free of raw probe source paths.
+- [ ] Verify the generated report on an RG35XX H running muOS Andromeda; host Lua tests do not prove device mount detection.
