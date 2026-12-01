@@ -3,6 +3,7 @@
 -- no installer, shell execution, or filesystem mutation is connected.
 
 local W, H = 640, 480
+local diagnostics = require("diagnostics")
 local pages = {
     { id = "overview", title = "OVERVIEW", subtitle = "Your handheld. Your workspace. No OS drama." },
     { id = "setup", title = "DESKTOP SETUP", subtitle = "Prepare a desktop environment on a separate target." },
@@ -164,6 +165,16 @@ local function drawDiagnostics()
     local tf2 = device.storage and device.storage.tf2 or {}
     text(storageLine("TF1", tf1) .. "  [" .. short(tf1.filesystem, 8) .. "]", 248, 375, fonts.tiny, colors.white)
     text(storageLine("TF2", tf2) .. "  [" .. short(tf2.filesystem, 8) .. "]", 248, 392, fonts.tiny, colors.white)
+    text("Y / E  EXPORT REPORT", 248, 407, fonts.tiny, colors.cyan)
+end
+
+local function exportDiagnostics()
+    local ok, location = diagnostics.export(device, love.filesystem)
+    if ok then
+        setNotice("REPORT SAVED // " .. short(location or "APP DATA", 34))
+    else
+        setNotice("REPORT FAILED // " .. short(location or "UNKNOWN", 34))
+    end
 end
 
 local function drawModule()
@@ -239,7 +250,9 @@ local function activate()
 end
 
 function love.keypressed(key)
-    if key == "up" or key == "w" then
+    if key == "e" and activePage == 5 then
+        exportDiagnostics()
+    elseif key == "up" or key == "w" then
         selected = ((selected - 2) % #pages) + 1
     elseif key == "down" or key == "s" then
         selected = (selected % #pages) + 1
@@ -259,6 +272,8 @@ function love.gamepadpressed(_, button)
         love.keypressed("down")
     elseif button == "a" or button == "start" then
         activate()
+    elseif button == "y" and activePage == 5 then
+        exportDiagnostics()
     elseif button == "b" or button == "back" then
         love.keypressed("escape")
     end
