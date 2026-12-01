@@ -69,3 +69,10 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Sanitize line/control characters in report values and preserve unavailable read-only state as unknown.
 - [x] Add a Lua 5.1 host test for report contents, sanitization and write failure handling.
 - [ ] Verify report retrieval and UI input on the RG35XX H running muOS Andromeda.
+
+## 2026-12-01 — archive entry-type and path-tree safety
+
+- [x] Reject encrypted `.muxapp` entries and ZIP special-file types; only regular files and directory entries are accepted.
+- [x] Reject file/directory prefix collisions (a file cannot also be used as a parent of another archive entry).
+- [x] Add host regressions for FIFO metadata and a file colliding with the `love/` directory tree.
+- [ ] Keep actual RG35XX H install, controller and muOS runtime checks as separate physical-device gates.
