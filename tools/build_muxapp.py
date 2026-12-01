@@ -93,6 +93,7 @@ def validate_archive(path: Path) -> list[str]:
                 return [f"archive entry exceeds {MAX_ARCHIVE_ENTRY_BYTES} uncompressed bytes: {oversized.filename}"]
             top = set()
             seen = set()
+            entry_types = {}
             for item in infos:
                 name = item.filename
                 is_dir = item.is_dir()
@@ -112,11 +113,27 @@ def validate_archive(path: Path) -> list[str]:
                 if folded in seen:
                     errors.append(f"duplicate or case-colliding archive entry: {name}")
                     continue
-                seen.add(folded)
-                top.add(parts[0])
+                if item.flag_bits & 0x1:
+                    errors.append(f"encrypted archive entry is not allowed: {name}")
+                    continue
                 mode = (item.external_attr >> 16) & 0xFFFF
-                if stat.S_ISLNK(mode):
-                    errors.append(f"symlink is not allowed: {name}")
+                file_type = stat.S_IFMT(mode)
+                if stat.S_ISLNK(mode) or file_type not in (0, stat.S_IFREG, stat.S_IFDIR):
+                    errors.append(f"special file type is not allowed: {name}")
+                    continue
+                if (is_dir and file_type == stat.S_IFREG) or (not is_dir and file_type == stat.S_IFDIR):
+                    errors.append(f"archive entry type does not match its path: {name}")
+                    continue
+                ancestors = ["/".join(parts[:index]).casefold() for index in range(1, len(parts))]
+                if any(entry_types.get(parent) is False for parent in ancestors):
+                    errors.append(f"archive file is used as a parent directory: {name}")
+                    continue
+                if not is_dir and any(existing.startswith(folded + "/") for existing in entry_types):
+                    errors.append(f"archive file collides with an existing directory path: {name}")
+                    continue
+                seen.add(folded)
+                entry_types[folded] = is_dir
+                top.add(parts[0])
             if top != {"CometDesk"}:
                 errors.append("archive must contain exactly one CometDesk/ root")
             for required in REQUIRED:
