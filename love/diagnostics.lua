@@ -29,7 +29,9 @@ local function clean(value)
 end
 
 local function number(value)
-    if type(value) ~= "number" then return "Unknown" end
+    if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+        return "Unknown"
+    end
     return string.format("%.0f", value)
 end
 
