@@ -1,11 +1,31 @@
 -- Comet Desk // bounded, app-local diagnostic report export
 local M = {}
+local MAX_FIELD_BYTES = 256
+
+local function truncateUtf8(value)
+    if #value <= MAX_FIELD_BYTES then return value end
+    local text = value:sub(1, MAX_FIELD_BYTES)
+    local last = #text
+    while last > 0 do
+        local byte = text:byte(last)
+        if byte < 0x80 or byte >= 0xC0 then break end
+        last = last - 1
+    end
+    if last > 0 then
+        local lead = text:byte(last)
+        local expected = lead >= 0xF0 and 4 or lead >= 0xE0 and 3 or lead >= 0xC0 and 2 or 1
+        if expected > (#text - last + 1) then
+            text = text:sub(1, last - 1)
+        end
+    end
+    return text
+end
 
 local function clean(value)
     local text = tostring(value or "Unknown")
     text = text:gsub("[%c=]", " ")
     text = text:gsub("%s+", " ")
-    return text
+    return truncateUtf8(text)
 end
 
 local function number(value)
