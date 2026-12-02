@@ -114,3 +114,11 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Avoid an uncaught ZIP lookup error when a required runtime member differs only by case.
 - [x] Add regressions for mis-cased required source and runtime members.
 - [ ] Keep the physical muOS install, controller mapping and frontend integration checks as separate RG35XX H acceptance gates.
+
+
+## 2026-12-02 — Comet Desk archive input boundary
+
+- [x] Inspect archive inputs with lstat and reject symlinks and special files before opening ZIP data.
+- [x] Bound the compressed package file itself to 320 MiB in addition to existing entry-count and expanded-size budgets.
+- [x] Add host regressions for oversized archive files and symlinked archive inputs.
+- [ ] Keep successful host validation separate from installation and launcher checks on RG35XX H/muOS hardware.
