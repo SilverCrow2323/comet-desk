@@ -78,4 +78,24 @@ assert(nonfinite:find("storage_tf1_total_bytes=Unknown", 1, true))
 assert(nonfinite:find("storage_tf1_used_bytes=Unknown", 1, true))
 assert(nonfinite:find("storage_tf1_free_bytes=Unknown", 1, true))
 
+
+local invalidCounters = diagnostics.render({
+    storage_stats_available = "false",
+    storage = {
+        tf1 = {
+            stats = {
+                total_bytes = -1,
+                used_bytes = -0.5,
+                free_bytes = 0,
+                read_only = "false"
+            }
+        }
+    }
+}, "2026-12-01T15:00:00Z")
+assert(invalidCounters:find("storage_stats_available=false", 1, true))
+assert(invalidCounters:find("storage_tf1_total_bytes=Unknown", 1, true))
+assert(invalidCounters:find("storage_tf1_used_bytes=Unknown", 1, true))
+assert(invalidCounters:find("storage_tf1_free_bytes=0", 1, true))
+assert(invalidCounters:find("storage_tf1_read_only=unknown", 1, true))
+
 print("Comet Desk diagnostic export tests passed")
