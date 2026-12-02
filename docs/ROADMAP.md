@@ -122,3 +122,11 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Bound the compressed package file itself to 320 MiB in addition to existing entry-count and expanded-size budgets.
 - [x] Add host regressions for oversized archive files and symlinked archive inputs.
 - [ ] Keep successful host validation separate from installation and launcher checks on RG35XX H/muOS hardware.
+
+
+## 2026-12-02 — portable archive extraction contract
+
+- [x] Bound each archive member path to 240 UTF-8 bytes and 32 components before accepting the package tree.
+- [x] Restrict ZIP members to stored/deflate compression methods supported by the target packaging contract; reject BZIP2/LZMA rather than deferring failure to the device extractor.
+- [x] Add host regressions for overlong/deep paths and unsupported compression methods.
+- [ ] Rebuild and install on RG35XX H with muOS Andromeda; CI archive validation does not prove target extractor behavior.
