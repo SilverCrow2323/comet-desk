@@ -237,3 +237,13 @@ def test_rejects_zip_compression_not_supported_by_target_extractor(tmp_path):
     errors = validate_archive(path)
     assert any("unsupported ZIP compression method" in error for error in errors)
 
+
+
+def test_rejects_archive_paths_over_component_depth_limit(tmp_path):
+    path = tmp_path / "deep-path.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/" + "/".join(["d"] * 32 + ["file.bin"])] = b"x"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    errors = validate_archive(path)
+    assert any("archive path exceeds the 240-byte or 32-component limit" in error for error in errors)
+
