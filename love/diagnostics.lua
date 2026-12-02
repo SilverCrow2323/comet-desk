@@ -29,14 +29,14 @@ local function clean(value)
 end
 
 local function number(value)
-    if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+    if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge or value < 0 then
         return "Unknown"
     end
     return string.format("%.0f", value)
 end
 
 local function readOnly(stats)
-    if type(stats) ~= "table" or stats.read_only == nil then
+    if type(stats) ~= "table" or type(stats.read_only) ~= "boolean" then
         return "unknown"
     end
     return stats.read_only and "true" or "false"
@@ -56,7 +56,7 @@ function M.render(device, generatedAt)
         "architecture=" .. clean(device.architecture),
         "memory_mb=" .. number(device.memory_mb),
         "firmware=" .. clean(device.firmware),
-        "storage_stats_available=" .. (device.storage_stats_available and "true" or "false"),
+        "storage_stats_available=" .. (device.storage_stats_available == true and "true" or "false"),
     }
 
     for _, key in ipairs({ "tf1", "tf2" }) do
