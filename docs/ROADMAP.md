@@ -130,3 +130,11 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Restrict ZIP members to stored/deflate compression methods supported by the target packaging contract; reject BZIP2/LZMA rather than deferring failure to the device extractor.
 - [x] Add host regressions for overlong/deep paths and unsupported compression methods.
 - [ ] Rebuild and install on RG35XX H with muOS Andromeda; CI archive validation does not prove target extractor behavior.
+
+
+## 2026-12-02 — Comet Desk source-tree symlink preflight
+
+- [x] Inspect each required project input with lstat before copying it into the package staging tree.
+- [x] Reject symlinked source files and symlinked parent directories so the builder cannot silently package bytes outside the checked-out project tree.
+- [x] Add host regressions for both a linked required file and a linked required parent directory.
+- [ ] Rebuild and install on RG35XX H/muOS; host source-tree validation is not device qualification.
