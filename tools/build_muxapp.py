@@ -29,6 +29,7 @@ AARCH64_MACHINE = 183
 MAX_ARCHIVE_ENTRIES = 4096
 MAX_ARCHIVE_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
 MAX_ARCHIVE_ENTRY_BYTES = 128 * 1024 * 1024
+MAX_ARCHIVE_COMPRESSION_RATIO = 1000
 MAX_RUNTIME_DOWNLOAD_BYTES = 64 * 1024 * 1024
 LOVE_BLOB_SHA1 = "f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da"
 LOVE_RUNTIME_SOURCE_URL = "https://raw.githubusercontent.com/SilverCrow2323/dolphin-rt-core/e71832495b2bb4b4eac3172af12905a898408be7/Core_History/Dolphin%20RtCore%20for%20MuOS%20v11.5.00%20Triptych/Flavour%20III%20%7C%20'Frontendone'%20%5B%20Full%20L%C3%96VE%20Frontend%20GUI%20%5D/DolphinUI/lib/liblove-11.5.so"
@@ -128,6 +129,14 @@ def validate_archive(path: Path) -> list[str]:
                 folded = raw_name.casefold()
                 if folded in seen:
                     errors.append(f"duplicate or case-colliding archive entry: {name}")
+                    continue
+                if item.file_size and (
+                    item.compress_size == 0
+                    or item.file_size > item.compress_size * MAX_ARCHIVE_COMPRESSION_RATIO
+                ):
+                    errors.append(
+                        f"archive compression ratio exceeds {MAX_ARCHIVE_COMPRESSION_RATIO}: {name}"
+                    )
                     continue
                 if item.flag_bits & 0x1:
                     errors.append(f"encrypted archive entry is not allowed: {name}")
