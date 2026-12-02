@@ -98,3 +98,10 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Render NaN and positive/negative infinity from storage probes as Unknown instead of emitting misleading numeric counters.
 - [x] Add Lua 5.1 host regressions for all three non-finite cases.
 - [ ] Keep real statvfs behavior, muOS integration and RG35XX H display validation as separate device gates.
+
+
+## 2026-12-02 — archive entry ceiling regression
+
+- [x] Add an isolated regression proving the `.muxapp` validator rejects packages over the configured entry-count budget before inspecting their contents.
+- [x] Keep the test budget monkeypatched to seven entries so the test is deterministic and does not create oversized fixtures.
+- [ ] Rebuild and install on RG35XX H with muOS Andromeda; host archive validation is not device evidence.
