@@ -213,3 +213,27 @@ def test_rejects_symlinked_archive_file(tmp_path):
         "archive must be a regular file, not a symlink or special file"
     ]
 
+
+
+def test_rejects_archive_paths_over_portable_byte_and_depth_limits(tmp_path):
+    path = tmp_path / "overlong-path.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/data/" + "x" * 230 + ".bin"] = b"x"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    errors = validate_archive(path)
+    assert any("archive path exceeds the 240-byte or 32-component limit" in error for error in errors)
+
+
+def test_rejects_zip_compression_not_supported_by_target_extractor(tmp_path):
+    import zipfile
+    path = tmp_path / "bzip2.muxapp"
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_BZIP2) as archive:
+        for name, payload in _valid_entries().items():
+            info = zipfile.ZipInfo(name)
+            info.compress_type = zipfile.ZIP_BZIP2
+            if name == "CometDesk/mux_launch.sh":
+                info.external_attr = (0o100755 << 16)
+            archive.writestr(info, payload)
+    errors = validate_archive(path)
+    assert any("unsupported ZIP compression method" in error for error in errors)
+
