@@ -29,6 +29,7 @@ AARCH64_MACHINE = 183
 MAX_ARCHIVE_ENTRIES = 4096
 MAX_ARCHIVE_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
 MAX_ARCHIVE_ENTRY_BYTES = 128 * 1024 * 1024
+MAX_RUNTIME_DOWNLOAD_BYTES = 64 * 1024 * 1024
 LOVE_BLOB_SHA1 = "f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da"
 LOVE_RUNTIME_SOURCE_URL = "https://raw.githubusercontent.com/SilverCrow2323/dolphin-rt-core/e71832495b2bb4b4eac3172af12905a898408be7/Core_History/Dolphin%20RtCore%20for%20MuOS%20v11.5.00%20Triptych/Flavour%20III%20%7C%20'Frontendone'%20%5B%20Full%20L%C3%96VE%20Frontend%20GUI%20%5D/DolphinUI/lib/liblove-11.5.so"
 
@@ -57,7 +58,19 @@ def fetch_runtime(destination: Path) -> None:
         url = LOVE_RUNTIME_SOURCE_URL if relative == "lib/liblove-11.5.so" else base + source
         request = urllib.request.Request(url, headers={"User-Agent": "CometDesk-builder"})
         with urllib.request.urlopen(request, timeout=90) as response:
-            payload = response.read(64 * 1024 * 1024)
+            declared_length = response.headers.get("Content-Length")
+            if declared_length is not None:
+                try:
+                    declared_length = int(declared_length)
+                except (TypeError, ValueError) as exc:
+                    raise RuntimeError(f"runtime response has an invalid Content-Length: {relative}") from exc
+                if declared_length < 64 or declared_length > MAX_RUNTIME_DOWNLOAD_BYTES:
+                    raise RuntimeError(f"runtime response length is outside the allowed range: {relative}")
+            payload = response.read(MAX_RUNTIME_DOWNLOAD_BYTES + 1)
+        if len(payload) > MAX_RUNTIME_DOWNLOAD_BYTES:
+            raise RuntimeError(f"runtime download exceeds {MAX_RUNTIME_DOWNLOAD_BYTES} bytes: {relative}")
+        if declared_length is not None and len(payload) != declared_length:
+            raise RuntimeError(f"runtime download was truncated: {relative}")
         if len(payload) < 64:
             raise RuntimeError(f"runtime file is unexpectedly small: {relative}")
         if relative == "lib/liblove-11.5.so" and git_blob_sha(payload) != LOVE_BLOB_SHA1:
