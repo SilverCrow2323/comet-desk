@@ -30,6 +30,7 @@ MAX_ARCHIVE_ENTRIES = 4096
 MAX_ARCHIVE_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
 MAX_ARCHIVE_ENTRY_BYTES = 128 * 1024 * 1024
 MAX_ARCHIVE_COMPRESSION_RATIO = 1000
+MAX_ARCHIVE_COMPRESSED_BYTES = 320 * 1024 * 1024
 MAX_RUNTIME_DOWNLOAD_BYTES = 64 * 1024 * 1024
 LOVE_BLOB_SHA1 = "f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da"
 LOVE_RUNTIME_SOURCE_URL = "https://raw.githubusercontent.com/SilverCrow2323/dolphin-rt-core/e71832495b2bb4b4eac3172af12905a898408be7/Core_History/Dolphin%20RtCore%20for%20MuOS%20v11.5.00%20Triptych/Flavour%20III%20%7C%20'Frontendone'%20%5B%20Full%20L%C3%96VE%20Frontend%20GUI%20%5D/DolphinUI/lib/liblove-11.5.so"
@@ -92,6 +93,14 @@ def zip_timestamp():
 
 def validate_archive(path: Path) -> list[str]:
     errors: list[str] = []
+    try:
+        metadata = path.lstat()
+    except OSError as exc:
+        return [f"cannot inspect archive file: {exc}"]
+    if not stat.S_ISREG(metadata.st_mode):
+        return ["archive must be a regular file, not a symlink or special file"]
+    if metadata.st_size > MAX_ARCHIVE_COMPRESSED_BYTES:
+        return [f"archive exceeds {MAX_ARCHIVE_COMPRESSED_BYTES} compressed bytes"]
     try:
         with zipfile.ZipFile(path) as archive:
             infos = archive.infolist()
