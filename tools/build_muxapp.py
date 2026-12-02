@@ -107,6 +107,7 @@ def validate_archive(path: Path) -> list[str]:
                 return [f"archive entry exceeds {MAX_ARCHIVE_ENTRY_BYTES} uncompressed bytes: {oversized.filename}"]
             top = set()
             seen = set()
+            entry_names = {}
             entry_types = {}
             for item in infos:
                 name = item.filename
@@ -147,19 +148,28 @@ def validate_archive(path: Path) -> list[str]:
                     errors.append(f"archive file collides with an existing directory path: {name}")
                     continue
                 seen.add(folded)
+                entry_names[folded] = name
                 entry_types[folded] = is_dir
                 top.add(parts[0])
             if top != {"CometDesk"}:
                 errors.append("archive must contain exactly one CometDesk/ root")
             for required in REQUIRED:
-                if ("CometDesk/" + required).casefold() not in seen:
+                expected = "CometDesk/" + required
+                actual = entry_names.get(expected.casefold())
+                if actual is None:
                     errors.append(f"required file missing: {required}")
+                elif actual != expected:
+                    errors.append(f"required path has incorrect case: expected {expected}")
             for required in RUNTIME_FILES:
-                name = "CometDesk/" + required
-                if name.casefold() not in seen:
+                expected = "CometDesk/" + required
+                actual = entry_names.get(expected.casefold())
+                if actual is None:
                     errors.append(f"runtime file missing: {required}")
                     continue
-                data = archive.read(name)
+                if actual != expected:
+                    errors.append(f"runtime path has incorrect case: expected {required}")
+                    continue
+                data = archive.read(actual)
                 if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
                     errors.append(f"invalid AArch64 ELF: {required}")
                 elif int.from_bytes(data[18:20], "little") != AARCH64_MACHINE:
