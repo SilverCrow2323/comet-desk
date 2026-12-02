@@ -247,3 +247,47 @@ def test_rejects_archive_paths_over_component_depth_limit(tmp_path):
     errors = validate_archive(path)
     assert any("archive path exceeds the 240-byte or 32-component limit" in error for error in errors)
 
+
+
+def _make_required_project(root: Path):
+    (root / "mux_launch.sh").write_text("#!/bin/sh\\n", encoding="utf-8")
+    love = root / "love"
+    love.mkdir()
+    (love / "main.lua").write_text("function love.draw() end\\n", encoding="utf-8")
+    (love / "conf.lua").write_text("function love.conf(t) end\\n", encoding="utf-8")
+    (love / "device_probe.lua").write_text("return {}\\n", encoding="utf-8")
+
+
+def test_build_rejects_symlinked_required_source_file(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setattr(builder, "ROOT", tmp_path)
+    _make_required_project(tmp_path)
+    outside = tmp_path / "outside.lua"
+    outside.write_text("return 'outside'\\n", encoding="utf-8")
+    target = tmp_path / "love" / "main.lua"
+    target.unlink()
+    try:
+        target.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is not supported on this runner")
+
+    with pytest.raises(RuntimeError, match="must not traverse symlinks"):
+        builder.build(tmp_path / "dist" / "CometDesk.muxapp")
+
+
+def test_build_rejects_symlinked_required_parent_directory(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setattr(builder, "ROOT", tmp_path)
+    (tmp_path / "mux_launch.sh").write_text("#!/bin/sh\\n", encoding="utf-8")
+    outside = tmp_path / "outside-love"
+    outside.mkdir()
+    (outside / "main.lua").write_text("function love.draw() end\\n", encoding="utf-8")
+    (outside / "conf.lua").write_text("function love.conf(t) end\\n", encoding="utf-8")
+    (outside / "device_probe.lua").write_text("return {}\\n", encoding="utf-8")
+    try:
+        (tmp_path / "love").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is not supported on this runner")
+
+    with pytest.raises(RuntimeError, match="must not traverse symlinks"):
+        builder.build(tmp_path / "dist" / "CometDesk.muxapp")
