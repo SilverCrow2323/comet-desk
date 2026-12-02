@@ -191,3 +191,25 @@ def test_rejects_runtime_file_with_wrong_case_without_key_error(tmp_path):
     _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
     errors = validate_archive(path)
     assert any("runtime path has incorrect case" in error for error in errors)
+
+def test_rejects_archive_over_compressed_file_budget(tmp_path, monkeypatch):
+    path = tmp_path / "oversized-compressed.muxapp"
+    _archive(path, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
+    monkeypatch.setattr(builder, "MAX_ARCHIVE_COMPRESSED_BYTES", path.stat().st_size - 1)
+    errors = validate_archive(path)
+    assert errors == [f"archive exceeds {builder.MAX_ARCHIVE_COMPRESSED_BYTES} compressed bytes"]
+
+
+def test_rejects_symlinked_archive_file(tmp_path):
+    target = tmp_path / "target.muxapp"
+    _archive(target, _valid_entries(), executable={"CometDesk/mux_launch.sh"})
+    link = tmp_path / "linked.muxapp"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        import pytest
+        pytest.skip("symlink creation is not supported on this runner")
+    assert validate_archive(link) == [
+        "archive must be a regular file, not a symlink or special file"
+    ]
+
