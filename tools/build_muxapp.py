@@ -30,6 +30,9 @@ MAX_ARCHIVE_ENTRIES = 4096
 MAX_ARCHIVE_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
 MAX_ARCHIVE_ENTRY_BYTES = 128 * 1024 * 1024
 MAX_ARCHIVE_COMPRESSION_RATIO = 1000
+MAX_ARCHIVE_PATH_BYTES = 240
+MAX_ARCHIVE_PATH_COMPONENTS = 32
+SUPPORTED_ARCHIVE_COMPRESSION = frozenset({zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED})
 MAX_ARCHIVE_COMPRESSED_BYTES = 320 * 1024 * 1024
 MAX_RUNTIME_DOWNLOAD_BYTES = 64 * 1024 * 1024
 LOVE_BLOB_SHA1 = "f28fbe1f41b32708a4d80ed58a92f12cdfd8f0da"
@@ -124,6 +127,17 @@ def validate_archive(path: Path) -> list[str]:
                 is_dir = item.is_dir()
                 raw_name = name[:-1] if is_dir and name.endswith("/") else name
                 parts = raw_name.split("/")
+                try:
+                    path_bytes = len(raw_name.encode("utf-8"))
+                except UnicodeEncodeError:
+                    errors.append(f"archive path is not valid UTF-8: {name!r}")
+                    continue
+                if path_bytes > MAX_ARCHIVE_PATH_BYTES or len(parts) > MAX_ARCHIVE_PATH_COMPONENTS:
+                    errors.append(f"archive path exceeds the {MAX_ARCHIVE_PATH_BYTES}-byte or {MAX_ARCHIVE_PATH_COMPONENTS}-component limit: {name!r}")
+                    continue
+                if item.compress_type not in SUPPORTED_ARCHIVE_COMPRESSION:
+                    errors.append(f"unsupported ZIP compression method: {name}")
+                    continue
                 if (
                     not raw_name
                     or name.startswith("/")
