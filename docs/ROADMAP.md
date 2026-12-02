@@ -31,6 +31,7 @@
 ## Phase 4 — Release engineering
 - [x] Implement a minimal, reproducible .muxapp builder.
 - [x] Validate archive layout, executable permissions and AArch64 runtime dependencies.
+- [x] Bound each pinned runtime download and reject invalid Content-Length, oversized and truncated responses before writing package files.
 - [x] Add CI checks and per-run installable package artifacts.
 - [ ] Test on real hardware before publishing a stable release.
 
