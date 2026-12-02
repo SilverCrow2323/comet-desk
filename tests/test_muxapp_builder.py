@@ -70,6 +70,15 @@ def test_rejects_ambiguous_raw_path_components(tmp_path):
     assert any("ambiguous archive path" in error for error in validate_archive(path))
 
 
+def test_rejects_archive_entry_count_over_budget(tmp_path, monkeypatch):
+    monkeypatch.setattr(builder, "MAX_ARCHIVE_ENTRIES", 7)
+    path = tmp_path / "too-many-entries.muxapp"
+    entries = _valid_entries()
+    entries["CometDesk/data/extra.txt"] = b"extra"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    assert any("exceeds 7 entries" in error for error in validate_archive(path))
+
+
 def test_rejects_total_uncompressed_size_over_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(builder, "MAX_ARCHIVE_UNCOMPRESSED_BYTES", 128)
     path = tmp_path / "expanded-too-large.muxapp"
