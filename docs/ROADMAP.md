@@ -106,3 +106,11 @@ A feature is not complete because its screen exists. It is complete when the und
 - [x] Add an isolated regression proving the `.muxapp` validator rejects packages over the configured entry-count budget before inspecting their contents.
 - [x] Keep the test budget monkeypatched to seven entries so the test is deterministic and does not create oversized fixtures.
 - [ ] Rebuild and install on RG35XX H with muOS Andromeda; host archive validation is not device evidence.
+
+
+## 2026-12-02 — exact package member spelling
+
+- [x] Keep a case-folded lookup for collision detection but require exact Linux package paths for mandatory launcher, LÖVE files and AArch64 runtime libraries.
+- [x] Avoid an uncaught ZIP lookup error when a required runtime member differs only by case.
+- [x] Add regressions for mis-cased required source and runtime members.
+- [ ] Keep the physical muOS install, controller mapping and frontend integration checks as separate RG35XX H acceptance gates.
