@@ -93,6 +93,39 @@ def test_rejects_single_oversized_uncompressed_entry(tmp_path, monkeypatch):
     assert any("entry exceeds" in error for error in validate_archive(path))
 
 
+def test_runtime_download_rejects_declared_oversize_before_writing(tmp_path, monkeypatch):
+    class Response:
+        headers = {"Content-Length": "17"}
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _size): raise AssertionError("oversized response must be rejected before reading")
+
+    monkeypatch.setattr(builder, "MAX_RUNTIME_DOWNLOAD_BYTES", 16)
+    monkeypatch.setattr(builder, "RUNTIME_FILES", {"lib/love": "lib/love"})
+    monkeypatch.setattr(builder.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    destination = tmp_path / "runtime"
+    import pytest
+    with pytest.raises(RuntimeError, match="outside the allowed range"):
+        builder.fetch_runtime(destination)
+    assert not (destination / "lib" / "love").exists()
+
+
+def test_runtime_download_rejects_truncated_content_length(tmp_path, monkeypatch):
+    class Response:
+        headers = {"Content-Length": "80"}
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _size): return b"x" * 79
+
+    monkeypatch.setattr(builder, "MAX_RUNTIME_DOWNLOAD_BYTES", 128)
+    monkeypatch.setattr(builder, "RUNTIME_FILES", {"lib/love": "lib/love"})
+    monkeypatch.setattr(builder.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    import pytest
+    with pytest.raises(RuntimeError, match="was truncated"):
+        builder.fetch_runtime(tmp_path / "runtime")
+    assert not (tmp_path / "runtime" / "lib" / "love").exists()
+
+
 def test_rejects_missing_runtime(tmp_path):
     path = tmp_path / "incomplete.muxapp"
     entries = _valid_entries()
