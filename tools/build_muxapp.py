@@ -214,10 +214,36 @@ def validate_archive(path: Path) -> list[str]:
     return errors
 
 
+def _required_project_file(relative: str) -> Path:
+    """Resolve a required source only through regular, non-symlink project components."""
+    path = PurePosixPath(relative)
+    if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
+        raise RuntimeError(f"required project path is not a safe relative path: {relative}")
+    current = ROOT
+    try:
+        root_mode = current.lstat().st_mode
+    except OSError as exc:
+        raise RuntimeError(f"project root cannot be inspected: {exc}") from exc
+    if not stat.S_ISDIR(root_mode):
+        raise RuntimeError("project root must be a regular directory")
+    for index, part in enumerate(path.parts):
+        current = current / part
+        try:
+            mode = current.lstat().st_mode
+        except OSError as exc:
+            raise RuntimeError(f"required project file missing or unreadable: {relative}") from exc
+        if stat.S_ISLNK(mode):
+            raise RuntimeError(f"required project path must not traverse symlinks: {relative}")
+        if index < len(path.parts) - 1:
+            if not stat.S_ISDIR(mode):
+                raise RuntimeError(f"required project path parent is not a directory: {relative}")
+        elif not stat.S_ISREG(mode):
+            raise RuntimeError(f"required project source must be a regular file: {relative}")
+    return current
+
+
 def build(output: Path) -> Path:
-    for relative in REQUIRED:
-        if not (ROOT / relative).is_file():
-            raise RuntimeError(f"required project file missing: {relative}")
+    sources = {relative: _required_project_file(relative) for relative in REQUIRED}
     output = output.resolve()
     with tempfile.TemporaryDirectory(prefix="comet-muxapp-") as temp:
         staging = Path(temp)
@@ -226,7 +252,7 @@ def build(output: Path) -> Path:
         for relative in REQUIRED:
             target = package / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / relative, target)
+            shutil.copy2(sources[relative], target)
             if relative == "mux_launch.sh":
                 target.chmod(0o755)
         fetch_runtime(package)
