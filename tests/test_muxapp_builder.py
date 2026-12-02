@@ -171,3 +171,23 @@ def test_rejects_unicode_format_controls_in_archive_paths(tmp_path):
     entries["CometDesk/love/\u202e.lua"] = b"bidi control"
     _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
     assert any("unsafe or ambiguous archive path" in error for error in validate_archive(path))
+
+
+def test_rejects_required_file_with_wrong_case_without_crashing(tmp_path):
+    path = tmp_path / "wrong-case-required.muxapp"
+    entries = _valid_entries()
+    del entries["CometDesk/love/main.lua"]
+    entries["CometDesk/love/Main.lua"] = b"function love.draw() end\\n"
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    errors = validate_archive(path)
+    assert any("required path has incorrect case" in error for error in errors)
+
+
+def test_rejects_runtime_file_with_wrong_case_without_key_error(tmp_path):
+    path = tmp_path / "wrong-case-runtime.muxapp"
+    entries = _valid_entries()
+    del entries["CometDesk/lib/liblove-11.5.so"]
+    entries["CometDesk/lib/LIBLOVE-11.5.so"] = _elf()
+    _archive(path, entries, executable={"CometDesk/mux_launch.sh"})
+    errors = validate_archive(path)
+    assert any("runtime path has incorrect case" in error for error in errors)
