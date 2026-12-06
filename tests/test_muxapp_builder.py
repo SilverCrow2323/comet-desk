@@ -94,8 +94,8 @@ def test_fetch_runtime_uses_pinned_blob_and_checks_git_object_hash(monkeypatch, 
     monkeypatch.setattr(builder.urllib.request, "urlopen", fake_urlopen)
     builder.fetch_runtime(tmp_path)
 
-    assert requested[0] == builder.LOVE_RUNTIME_SOURCE_URL
-    assert "e71832495b2bb4b4eac3172af12905a898408be7" in requested[0]
+    assert requested[1] == builder.LOVE_RUNTIME_SOURCE_URL
+    assert "e71832495b2bb4b4eac3172af12905a898408be7" in requested[1]
     assert len(requested) == len(builder.RUNTIME_FILES)
     assert (tmp_path / "lib/liblove-11.5.so").read_bytes() == payload
 
