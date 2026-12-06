@@ -68,11 +68,11 @@ def test_fetch_runtime_uses_pinned_blob_and_checks_git_object_hash(monkeypatch, 
     from tools import build_muxapp as builder
 
     payload = bytearray(64)
-    payload[:4] = b"\\x7fELF"
-    payload[4:6] = b"\\x02\\x01"
+    payload[:4] = b"\x7fELF"
+    payload[4:6] = b"\x02\x01"
     payload[18:20] = (183).to_bytes(2, "little")
     payload = bytes(payload)
-    blob_sha = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+    blob_sha = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
     monkeypatch.setattr(builder, "LOVE_BLOB_SHA1", blob_sha)
     requested = []
 
@@ -104,8 +104,8 @@ def test_fetch_runtime_rejects_changed_pinned_love_blob(monkeypatch, tmp_path):
     from tools import build_muxapp as builder
 
     payload = bytearray(64)
-    payload[:4] = b"\\x7fELF"
-    payload[4:6] = b"\\x02\\x01"
+    payload[:4] = b"\x7fELF"
+    payload[4:6] = b"\x02\x01"
     payload[18:20] = (183).to_bytes(2, "little")
     monkeypatch.setattr(builder.urllib.request, "urlopen", lambda *_args, **_kwargs: type("Response", (), {"__enter__": lambda self: self, "__exit__": lambda self, *_: False, "read": lambda self, _limit: bytes(payload)})())
 
