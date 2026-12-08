@@ -11,7 +11,7 @@ SPEC.loader.exec_module(probe)
 def test_mount_parser_decodes_kernel_octal_escapes(monkeypatch):
     monkeypatch.setattr(
         probe, "read_text",
-        lambda _path: r"/dev/mmcblk0p1 /mnt/my\\040card ext4 rw,relatime 0 0",
+        lambda _path: r"/dev/mmcblk0p1 /mnt/my\040card ext4 rw,relatime 0 0",
     )
     mounts = probe._mounts()
     assert mounts == [{
@@ -47,6 +47,6 @@ def test_whole_mmc_device_name_is_preserved(monkeypatch):
 def test_invalid_octal_escape_is_preserved(monkeypatch):
     monkeypatch.setattr(
         probe, "read_text",
-        lambda _path: r"/dev/mmcblk0p1 /mnt/bad\\888 ext4 rw 0 0",
+        lambda _path: r"/dev/mmcblk0p1 /mnt/bad\888 ext4 rw 0 0",
     )
-    assert probe._mounts()[0]["mount_point"] == r"/mnt/bad\\888"
+    assert probe._mounts()[0]["mount_point"] == r"/mnt/bad\888"
