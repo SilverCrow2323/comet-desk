@@ -4,7 +4,7 @@
 
 Comet Desk is a lightweight MUX application for supported ARM64 handhelds. It brings desktop setup, session management and device diagnostics into one controller-friendly interface without replacing muOS.
 
-> **Project status:** Early prototype. The self-contained RG35XX H muOS MUX build pipeline is configured; its first artifact and physical device validation are still pending.
+> **Project status:** Early prototype. The self-contained RG35XX H muOS MUX build pipeline has produced a downloadable CI artifact on the PR #7 head (workflow run [#929](https://github.com/SilverCrow2323/comet-desk/actions/runs/47624262439)). Physical RG35XX H installation and device validation remain pending; this is not a published release.
 
 ## What it is
 
@@ -45,7 +45,7 @@ The current prototype is a pure LÖVE/Lua interface and can be opened on a deskt
 love love
 ```
 
-Every device-test milestone is distributed as an installable `.muxapp`. The package builder pins and validates the AArch64 LÖVE runtime, includes the muOS launcher, and publishes a SHA-256 checksum with the GitHub Actions artifact. See [MUX App build and install](docs/MUXAPP_BUILD.md).
+Every device-test milestone is distributed as an installable `.muxapp`. The package builder pins and validates the AArch64 LÖVE runtime, includes the muOS launcher, and publishes a SHA-256 checksum with the GitHub Actions artifact. The PR #7 pipeline passed Lua validation, Python tests and MUXAPP packaging in [workflow run #929](https://github.com/SilverCrow2323/comet-desk/actions/runs/47624262439). CI packaging does not establish successful installation or operation on physical hardware. See [MUX App build and install](docs/MUXAPP_BUILD.md).
 
 ## Project relationship
 

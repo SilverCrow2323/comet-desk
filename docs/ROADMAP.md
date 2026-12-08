@@ -32,7 +32,12 @@
 - [x] Implement a minimal, reproducible .muxapp builder.
 - [x] Validate archive layout, executable permissions and AArch64 runtime dependencies.
 - [x] Add CI checks and per-run installable package artifacts.
-- [ ] Test on real hardware before publishing a stable release.
+- [ ] Test installation and operation on real RG35XX H hardware before publishing a stable release.
+
+## Release evidence
+- PR #7 head `829915f9df7dc38ac576e7d30efc045bce03f412` passed Lua validation, Python tests and MUXAPP packaging in [workflow run #929](https://github.com/SilverCrow2323/comet-desk/actions/runs/47624262439).
+- The run produced a CI artifact; it is not a published GitHub release.
+- Physical installation, controller/display validation, storage-path verification and recovery testing remain open.
 
 ## Release rule
 
