@@ -42,3 +42,11 @@ def test_whole_mmc_device_name_is_preserved(monkeypatch):
     monkeypatch.setattr(probe, "read_text", lambda path: seen.append(str(path)) or "100")
     assert probe._block_size_bytes("/dev/mmcblk1") == 51200
     assert seen == ["/sys/class/block/mmcblk1/size"]
+
+
+def test_invalid_octal_escape_is_preserved(monkeypatch):
+    monkeypatch.setattr(
+        probe, "read_text",
+        lambda _path: r"/dev/mmcblk0p1 /mnt/bad\\888 ext4 rw 0 0",
+    )
+    assert probe._mounts()[0]["mount_point"] == r"/mnt/bad\\888"
