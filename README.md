@@ -4,7 +4,7 @@
 
 Comet Desk is a lightweight MUX application for supported ARM64 handhelds. It brings desktop setup, session management and device diagnostics into one controller-friendly interface without replacing muOS.
 
-> **Project status:** Early prototype. The self-contained RG35XX H muOS MUX build pipeline is configured; its first artifact and physical device validation are still pending.
+> **Project status:** Early prototype. The self-contained RG35XX H muOS MUX build pipeline is configured and has produced a CI installable artifact. The latest recorded packaging validation is [workflow run #947](https://github.com/SilverCrow2323/comet-desk/actions/runs/49817776185), associated with the PR #9 head. This is host CI evidence only; installation and operation on physical RG35XX H hardware remain unverified.
 
 ## What it is
 
@@ -72,3 +72,14 @@ The first target is the **Anbernic RG35XX H running muOS Andromeda 2606.0**: All
 - [Safety model](docs/SAFETY.md)
 
 All user-facing interface text and project documentation are written in English.
+
+## Release acceptance gates
+
+A CI package is not a hardware-qualified release. Before a stable release, the project must pass:
+
+- [ ] Review and integrate the open packaging/import regression work through a reviewed PR.
+- [ ] Install the generated MUXAPP on the RG35XX H running the documented muOS target.
+- [ ] Verify controller navigation, display geometry, storage discovery and read-only diagnostics on device.
+- [ ] Exercise failure paths without modifying the active system or user data.
+- [ ] Record device model, firmware, test procedure and observed results.
+- [ ] Publish versioned release notes and checksums only after the above gates are satisfied.
